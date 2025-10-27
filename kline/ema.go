@@ -10,20 +10,15 @@ import (
 //
 // Exponential Moving Average
 type EMA struct {
-	// interval Interval
 	count  int
 	alpha  decimal.Decimal
 	alpha1 decimal.Decimal
 
-	// lastTimestamp uint64
 	lastValue decimal.Decimal
 	lastData  *EMAInputData
-	// lastPrice     decimal.Decimal
 
-	currentData *EMAInputData
-	// currentTimestamp uint64
+	currentData  *EMAInputData
 	currentValue decimal.Decimal
-	// currentPrice     decimal.Decimal
 }
 
 type EMAInputData struct {
@@ -49,7 +44,7 @@ type emaBuilder struct {
 	prices   []*EMAInputData
 }
 
-func newEmaBuilder(period int) *emaBuilder {
+func NewBuilderEMA(period int) *emaBuilder {
 	return &emaBuilder{period: period}
 }
 

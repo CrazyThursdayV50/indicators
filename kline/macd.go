@@ -14,12 +14,12 @@ const (
 
 // MACDInputData 表示MACD的输入数据，包含三个EMA
 type MACDInputData struct {
-	fastEma   *EMA
-	slowEma   *EMA
-	signalEma *EMA
+	fastEma   IndicatorEMA
+	slowEma   IndicatorEMA
+	signalEma IndicatorEMA
 }
 
-func NewInputDataMACD(fast, slow, signal *EMA) *MACDInputData {
+func NewInputDataMACD(fast, slow, signal IndicatorEMA) *MACDInputData {
 	return &MACDInputData{
 		fastEma:   fast,
 		slowEma:   slow,
@@ -27,15 +27,15 @@ func NewInputDataMACD(fast, slow, signal *EMA) *MACDInputData {
 	}
 }
 
-func (m *MACDInputData) FastEMA() *EMA {
+func (m *MACDInputData) FastEMA() IndicatorEMA {
 	return m.fastEma
 }
 
-func (m *MACDInputData) SlowEMA() *EMA {
+func (m *MACDInputData) SlowEMA() IndicatorEMA {
 	return m.slowEma
 }
 
-func (m *MACDInputData) SignalEMA() *EMA {
+func (m *MACDInputData) SignalEMA() IndicatorEMA {
 	return m.signalEma
 }
 
@@ -71,8 +71,8 @@ type macdBuilder struct {
 	input *MACDInputData
 }
 
-// newMacdBuilder 创建一个新的MACD构建器
-func newMacdBuilder(fast, slow, signal *EMA) *macdBuilder {
+// NewBuilderMACD 创建一个新的MACD构建器
+func NewBuilderMACD(fast, slow, signal IndicatorEMA) *macdBuilder {
 	return &macdBuilder{
 		input: NewInputDataMACD(fast, slow, signal),
 	}
