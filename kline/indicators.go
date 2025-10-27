@@ -14,8 +14,8 @@ type IndicatorEMA = indicators.Indicator[*EMAInputData, decimal.Decimal, *EMA, d
 
 var _ IndicatorEMA = (*EMA)(nil)
 
-func NewEMAFrom(interval Interval, period int, startTimestamp uint64, prices []decimal.Decimal) IndicatorEMA {
-	return newEmaBuilder(interval, period, startTimestamp).Prices(prices).Build()
+func NewEMAFrom(period int, prices []*EMAInputData) IndicatorEMA {
+	return newEmaBuilder(period).Prices(prices).Build()
 }
 
 // ===== MACD implement

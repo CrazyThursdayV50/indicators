@@ -10,10 +10,10 @@ import (
 //
 // Exponential Moving Average
 type EMA struct {
-	interval Interval
-	count    int
-	alpha    decimal.Decimal
-	alpha1   decimal.Decimal
+	// interval Interval
+	count  int
+	alpha  decimal.Decimal
+	alpha1 decimal.Decimal
 
 	// lastTimestamp uint64
 	lastValue decimal.Decimal
@@ -44,17 +44,16 @@ func (e EMAInputData) Data() decimal.Decimal {
 }
 
 type emaBuilder struct {
-	interval       Interval
-	period         int
-	startTimestamp uint64
-	prices         []decimal.Decimal
+	interval Interval
+	period   int
+	prices   []*EMAInputData
 }
 
-func newEmaBuilder(interval Interval, period int, startTimestamp uint64) *emaBuilder {
-	return &emaBuilder{interval: interval, period: period, startTimestamp: startTimestamp}
+func newEmaBuilder(period int) *emaBuilder {
+	return &emaBuilder{period: period}
 }
 
-func (b *emaBuilder) Prices(prices []decimal.Decimal) *emaBuilder {
+func (b *emaBuilder) Prices(prices []*EMAInputData) *emaBuilder {
 	if len(prices) >= b.period {
 		b.prices = prices
 	}
@@ -74,36 +73,33 @@ func (b *emaBuilder) Build() *EMA {
 	}
 
 	var ema = new(EMA)
-	ema.interval = b.interval
 	ema.count = b.period
 	ema.alpha = smoothingFactor.Div(decimal.NewFromInt(int64(b.period + 1)))
 	ema.alpha1 = decimal.NewFromInt(1).Sub(ema.alpha)
 
-	ema.init(b.startTimestamp, b.prices[:b.period])
+	ema.init(b.prices[:b.period])
 	if b.period < len(b.prices) {
-		currentTimestamp := ema.CurrentData().Timestamp()
-		for _, price := range b.prices[b.period:] {
-			currentTimestamp += ema.interval.Timestamp()
-			ema, _ = ema.Next(NewInputDataEMA(currentTimestamp, price))
+		for _, input := range b.prices[b.period:] {
+			ema, _ = ema.Next(input)
 		}
 	}
 
 	return ema
 }
 
-func (e *EMA) init(startTimestamp uint64, prices []decimal.Decimal) {
+func (e *EMA) init(inputs []*EMAInputData) {
 	var lastPrice decimal.Decimal
 	var lastEMA decimal.Decimal
 	var lastTimestamp uint64
-	var currentPrice = prices[0]
+	var currentPrice = inputs[0].price
 	var currentEMA = currentPrice
-	var currentTimeStamp = startTimestamp
-	for _, price := range prices[1:] {
+	var currentTimeStamp = inputs[0].timestamp
+	for _, input := range inputs[1:] {
 		lastPrice = currentPrice
 		lastTimestamp = currentTimeStamp
 
-		currentPrice = price
-		currentTimeStamp += e.interval.Timestamp()
+		currentPrice = input.price
+		currentTimeStamp = input.timestamp
 
 		lastEMA = currentEMA
 		currentEMA = calculateNextEma(lastEMA, e.alpha, e.alpha1, currentPrice)
@@ -128,7 +124,6 @@ func (e *EMA) Next(input *EMAInputData) (*EMA, bool) {
 	}
 
 	var ema EMA
-	ema.interval = e.interval
 	ema.count = e.count
 	ema.alpha = e.alpha
 	ema.alpha1 = e.alpha1

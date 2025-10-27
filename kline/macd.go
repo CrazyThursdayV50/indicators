@@ -19,7 +19,7 @@ type MACDInputData struct {
 	signalEma *EMA
 }
 
-func NewMacdInputData(fast, slow, signal *EMA) *MACDInputData {
+func NewInputDataMACD(fast, slow, signal *EMA) *MACDInputData {
 	return &MACDInputData{
 		fastEma:   fast,
 		slowEma:   slow,
@@ -74,7 +74,7 @@ type macdBuilder struct {
 // newMacdBuilder 创建一个新的MACD构建器
 func newMacdBuilder(fast, slow, signal *EMA) *macdBuilder {
 	return &macdBuilder{
-		input: NewMacdInputData(fast, slow, signal),
+		input: NewInputDataMACD(fast, slow, signal),
 	}
 }
 
