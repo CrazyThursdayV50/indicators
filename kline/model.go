@@ -4,14 +4,13 @@ import (
 	"errors"
 	"time"
 
-	"github.com/CrazyThursdayV50/indicators/interval"
 	jsoniter "github.com/json-iterator/go"
 	"github.com/shopspring/decimal"
 )
 
 type Model struct {
 	Symbol         string
-	Interval       interval.Interval
+	Interval       Interval
 	OpenTs         uint64
 	CloseTs        uint64
 	Open           decimal.Decimal
@@ -86,7 +85,7 @@ type PositionKline struct {
 	PeakValue decimal.Decimal
 }
 
-func ConvertMin1ToAny(min1 *Model, interval interval.Interval) *Model {
+func ConvertMin1ToAny(min1 *Model, interval Interval) *Model {
 	k := *min1
 	intervalDuration := interval.Duration()
 	k.OpenTs = uint64(time.Duration(k.OpenTs) / intervalDuration * intervalDuration * time.Millisecond)
