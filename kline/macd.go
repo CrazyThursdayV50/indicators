@@ -2,6 +2,7 @@
 package kline
 
 import (
+	"github.com/CrazyThursdayV50/pkgo/builtin/collector"
 	"github.com/shopspring/decimal"
 )
 
@@ -14,16 +15,14 @@ const (
 
 // MACDInputData 表示MACD的输入数据，包含三个EMA
 type MACDInputData struct {
-	fastEma   IndicatorEMA
-	slowEma   IndicatorEMA
-	signalEma IndicatorEMA
+	fastEma IndicatorEMA
+	slowEma IndicatorEMA
 }
 
-func NewInputDataMACD(fast, slow, signal IndicatorEMA) *MACDInputData {
+func NewInputDataMACD(fast, slow IndicatorEMA) *MACDInputData {
 	return &MACDInputData{
-		fastEma:   fast,
-		slowEma:   slow,
-		signalEma: signal,
+		fastEma: fast,
+		slowEma: slow,
 	}
 }
 
@@ -35,30 +34,24 @@ func (m *MACDInputData) SlowEMA() IndicatorEMA {
 	return m.slowEma
 }
 
-func (m *MACDInputData) SignalEMA() IndicatorEMA {
-	return m.signalEma
+func (m *MACDInputData) Data() *MACDInputData {
+	return m
 }
 
 func (m *MACDInputData) Timestamp() uint64 {
-	return m.signalEma.CurrentData().Timestamp()
-}
-
-func (m *MACDInputData) Data() *MACDInputData {
-	return m
+	return m.fastEma.CurrentData().Timestamp()
 }
 
 // MACDValue 表示MACD指标的值
 type MACDValue struct {
 	MACD      decimal.Decimal // MACD线的值
-	Signal    decimal.Decimal // 信号线的值
+	Signal    *EMA            // 信号线的值
 	Histogram decimal.Decimal // 直方图的值
 }
 
 // 移动平均收敛散度
 // MACD是一种趋势跟踪动量指标，显示了两种移动平均线之间的关系。
 type MACD struct {
-	interval Interval
-
 	lastValue MACDValue // 上一个MACD值
 	lastData  *MACDInputData
 
@@ -68,47 +61,42 @@ type MACD struct {
 
 // macdBuilder 用于构建MACD实例
 type macdBuilder struct {
-	input *MACDInputData
+	inputs []*MACDInputData
 }
 
 // NewBuilderMACD 创建一个新的MACD构建器
-func NewBuilderMACD(fast, slow, signal IndicatorEMA) *macdBuilder {
+func NewBuilderMACD(inputs []*MACDInputData) *macdBuilder {
 	return &macdBuilder{
-		input: NewInputDataMACD(fast, slow, signal),
+		inputs: inputs,
 	}
 }
 
+var signalEmaPeriod = 9
+
 // Build 构建MACD实例
 func (b *macdBuilder) Build() *MACD {
-	if b.input == nil {
+	if len(b.inputs) < signalEmaPeriod {
 		return nil
 	}
 
-	data := b.input
-	if data.fastEma == nil || data.slowEma == nil || data.signalEma == nil {
-		return nil
-	}
+	data := b.inputs
+
+	signalEMAInputs := collector.Slice(b.inputs, func(_ int, v *MACDInputData) (bool, *EMAInputData) {
+		return true, NewInputDataEMA(v.Timestamp(), v.FastEMA().CurrentValue().Sub(v.SlowEMA().CurrentValue()))
+	})
+	signalEma := NewBuilderEMA(signalEmaPeriod).Prices(signalEMAInputs).Build()
+
+	currentInput := data[len(data)-1]
 
 	var macd MACD
-	macd.currentData = b.input
-
+	macd.currentData = currentInput
 	// 计算当前MACD值
-	currentMACD := data.fastEma.CurrentValue().Sub(data.slowEma.CurrentValue())
-	currentSignal := data.signalEma.CurrentValue()
+	currentMACD := currentInput.fastEma.CurrentValue().Sub(currentInput.slowEma.CurrentValue())
 
 	macd.currentValue = MACDValue{
 		MACD:      currentMACD,
-		Signal:    currentSignal,
-		Histogram: currentMACD.Sub(currentSignal),
-	}
-
-	// 计算上一个MACD值
-	lastMACD := data.fastEma.LastValue().Sub(data.slowEma.LastValue())
-	lastSignal := data.signalEma.LastValue()
-	macd.lastValue = MACDValue{
-		MACD:      lastMACD,
-		Signal:    lastSignal,
-		Histogram: lastMACD.Sub(lastSignal),
+		Signal:    signalEma,
+		Histogram: currentMACD.Sub(signalEma.CurrentValue()),
 	}
 
 	return &macd
@@ -126,14 +114,15 @@ func (m *MACD) Next(input *MACDInputData) (*MACD, bool) {
 	var macd MACD
 	macd.lastValue = m.currentValue
 	macd.lastData = m.currentData
+	macd.currentData = input
 
 	// 计算当前MACD值
 	currentMACD := input.fastEma.CurrentValue().Sub(input.slowEma.CurrentValue())
-	currentSignal := input.fastEma.CurrentValue()
+	currentSignal, _ := macd.lastValue.Signal.Next(NewInputDataEMA(input.Timestamp(), currentMACD))
 	macd.currentValue = MACDValue{
 		MACD:      currentMACD,
 		Signal:    currentSignal,
-		Histogram: currentMACD.Sub(currentSignal),
+		Histogram: currentMACD.Sub(currentSignal.CurrentValue()),
 	}
 
 	return &macd, true
