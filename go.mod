@@ -3,7 +3,7 @@ module github.com/CrazyThursdayV50/indicators
 go 1.24.0
 
 require (
-	github.com/CrazyThursdayV50/pkgo v0.2.0
+	github.com/CrazyThursdayV50/pkgo v0.2.5
 	github.com/json-iterator/go v1.1.12
 	github.com/shopspring/decimal v1.4.0
 	github.com/stretchr/testify v1.8.1

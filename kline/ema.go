@@ -100,22 +100,36 @@ func (e *EMA) init(inputs []*EMAInputData) {
 		currentEMA = calculateNextEma(lastEMA, e.alpha, e.alpha1, currentPrice)
 	}
 
-	e.currentValue = currentEMA
 	e.lastValue = lastEMA
-	e.currentData = NewInputDataEMA(currentTimeStamp, currentPrice)
 	e.lastData = NewInputDataEMA(lastTimestamp, lastPrice)
+
+	e.currentValue = currentEMA
+	e.currentData = NewInputDataEMA(currentTimeStamp, currentPrice)
 }
 
 func calculateNextEma(currentEMA, alpha, alpha1, currentPrice decimal.Decimal) decimal.Decimal {
 	return currentPrice.Mul(alpha).Add(currentEMA.Mul(alpha1))
 }
 
+func (e *EMA) updateCurrent(input *EMAInputData) {
+	e.currentData = input
+	e.currentValue = calculateNextEma(e.lastValue, e.alpha, e.alpha1, input.price)
+}
+
 // Next 计算下一个 Kline 对应的 EMA
 // true：返回的是下一个时段 ema
 // false: 返回的是当前时段 ema
 func (e *EMA) Next(input *EMAInputData) (*EMA, bool) {
-	if input.Timestamp() <= e.CurrentData().Timestamp() {
+	tsIn := input.Timestamp()
+	tsCurr := e.CurrentData().Timestamp()
+	if tsIn < tsCurr {
 		return nil, false
+	}
+
+	// 如果是当前时段的 input
+	if tsIn == tsCurr {
+		e.updateCurrent(input)
+		return e, false
 	}
 
 	var ema EMA
