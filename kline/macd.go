@@ -102,12 +102,33 @@ func (b *macdBuilder) Build() *MACD {
 	return &macd
 }
 
+func (m *MACD) updateCurrent(input *MACDInputData) {
+	m.currentData = input
+
+	currentMACD := input.fastEma.CurrentValue().Sub(input.slowEma.CurrentValue())
+	m.currentValue.MACD = currentMACD
+
+	currentSignal, _ := m.currentValue.Signal.Next(NewInputDataEMA(input.Timestamp(), currentMACD))
+	m.currentValue.Signal = currentSignal
+
+	currentHist := currentMACD.Sub(currentSignal.CurrentValue())
+	m.currentValue.Histogram = currentHist
+}
+
 // Next 计算下一个MACDInputData对应的MACD
 // 返回true：返回的是下一个时段的MACD
 // 返回false：返回的是当前时段的MACD
 func (m *MACD) Next(input *MACDInputData) (*MACD, bool) {
-	if input.Timestamp() <= m.CurrentData().Timestamp() {
+	tsIn := input.Timestamp()
+	tsCurr := m.CurrentData().Timestamp()
+
+	if tsIn < tsCurr {
 		return nil, false
+	}
+
+	if tsIn == tsCurr {
+		m.updateCurrent(input)
+		return m, false
 	}
 
 	// 创建下一个
